@@ -5,6 +5,7 @@ import pygame
 from pygame.locals import *
 import math
 import random
+from difficulty import get_difficulty
  
 # 2 - Initialize the game
 pygame.init()
@@ -36,7 +37,46 @@ pygame.mixer.music.set_volume(0.25)
 
  
 # 4 - keep looping through
-def main():
+def choose_difficulty():
+    bigfont = pygame.font.Font(None, 72)
+    smallfont = pygame.font.Font(None, 28)
+    options = [
+        ("easy", "Easy", "120s  |  125 arrows  |  slower badgers"),
+        ("medium", "Medium", "90s  |  100 arrows  |  normal badgers"),
+        ("hard", "Hard", "60s  |  75 arrows  |  faster badgers"),
+    ]
+    buttons = []
+
+    while 1:
+        screen.fill((29, 87, 32))
+        title = bigfont.render("Choose Difficulty", 1, (255, 255, 255))
+        screen.blit(title, (width / 2 - title.get_width() / 2, 40))
+
+        buttons = []
+        for index, option in enumerate(options):
+            key, label, description = option
+            top = 135 + index * 95
+            rect = pygame.Rect(120, top, 400, 68)
+            pygame.draw.rect(screen, (0, 255, 255), rect)
+            label_text = smallfont.render(label, 1, (0, 0, 0))
+            detail_text = smallfont.render(description, 1, (0, 0, 0))
+            screen.blit(label_text, (rect.centerx - label_text.get_width() / 2, top + 12))
+            screen.blit(detail_text, (rect.centerx - detail_text.get_width() / 2, top + 38))
+            buttons.append((rect, key))
+
+        pygame.display.flip()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit(0)
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                for rect, key in buttons:
+                    if rect.collidepoint(event.pos):
+                        return get_difficulty(key)
+
+
+def main(difficulty):
     keys = [False, False, False, False]
     playerpos=[100,100]
     acc=[0,0]
@@ -47,7 +87,7 @@ def main():
     healthvalue=194
     timestart = pygame.time.get_ticks()
     pygame.mixer.music.play(-1, 0.0)
-    num_arrows = 100
+    num_arrows = difficulty.arrow_count
 
     running = 1
     exitcode = 0
@@ -94,7 +134,7 @@ def main():
         for badguy in list(badguys):
             if badguy[0]<-64:
                 badguys.remove(badguy)
-            badguy[0]-=7
+            badguy[0]-=difficulty.enemy_speed
             # 6.3.1 - Attack castle
             badrect=pygame.Rect(badguyimg.get_rect())
             badrect.top=badguy[1]
@@ -118,7 +158,7 @@ def main():
             screen.blit(badguyimg, badguy)
         # 6.4 - Draw clock
         font = pygame.font.Font(None, 24)
-        time_remaining = 90000 - (pygame.time.get_ticks() - timestart)
+        time_remaining = difficulty.time_limit_ms - (pygame.time.get_ticks() - timestart)
         survivedtext = font.render(str((time_remaining / 60000))+":"+str(time_remaining/1000%60).zfill(2), True, (0,0,0))
         textRect = survivedtext.get_rect()
         textRect.topright=[635,5]
@@ -175,7 +215,7 @@ def main():
             playerpos[0]+=5
         #10 - Win/Lose check
         timenow = pygame.time.get_ticks()
-        if timenow - timestart >=90000:
+        if timenow - timestart >= difficulty.time_limit_ms:
             running=0
             exitcode=1
         if healthvalue<=0:
@@ -239,7 +279,7 @@ def main():
     pygame.display.flip()
 
 
-main()
+main(choose_difficulty())
 while 1:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -249,7 +289,7 @@ while 1:
             x, y = event.pos
             if x >= textx - 5 and x <= textx + textx_size + 5:
                 if y >= texty - 5 and y <= texty + texty_size + 5:
-                    main()
+                    main(choose_difficulty())
                     break
             if x >= text2x - 5 and x <= text2x + text2x_size + 5:
                 if y >= text2y - 5 and y <= text2y + text2y_size + 5:
